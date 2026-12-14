@@ -66,11 +66,19 @@ a.btn{text-decoration:none;display:inline-block}
 #compat{display:none;background:#3a2a10;border:1px solid #7a5a1a;color:#ffd48a;border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#222a3d;border:1px solid var(--acc);padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;z-index:50;font-size:14px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-#editor{position:fixed;inset:0;background:rgba(5,8,14,.94);display:none;z-index:40;overflow:auto;padding:14px;align-items:flex-start;justify-content:center}
+#editor{position:fixed;inset:0;background:#07090f;display:none;flex-direction:column;z-index:40}
 #editor.on{display:flex}
-.edbox{max-width:440px;width:100%;margin:auto}
-#ec{display:block;margin:0 auto 12px;border-radius:10px;touch-action:none;cursor:crosshair;border:1px solid var(--line)}
-.edbox h3{margin:0 0 4px}.edbox p{margin:0 0 10px;color:var(--mut);font-size:13px}
+.eh{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.eh .sp{flex:1}.etitle{display:flex;flex-direction:column;line-height:1.2;min-width:0}.etitle b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}.etitle small{color:var(--mut)}
+.ebody{flex:1;display:flex;flex-direction:column;min-height:0}
+.ecanvas{flex:1;position:relative;min-height:220px;touch-action:none;overflow:hidden}
+#ec{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.zoomctl{position:absolute;right:8px;top:8px;display:flex;gap:6px}.zoomctl button{padding:6px 10px;background:rgba(20,25,37,.9)}
+.hint{position:absolute;left:8px;right:8px;bottom:8px;font-size:11.5px;color:#cbd5ee;background:rgba(10,13,20,.78);padding:6px 9px;border-radius:8px;pointer-events:none}
+.epanel{flex:none;max-height:46vh;overflow:auto;padding:12px;background:var(--panel);border-top:1px solid var(--line)}
+@media(min-width:900px){.ebody{flex-direction:row}.epanel{width:390px;max-height:none;border-top:0;border-left:1px solid var(--line)}}
+.grp{margin:12px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}.grp small{text-transform:none;letter-spacing:0;color:var(--mut)}
+.btn.pri2{background:linear-gradient(135deg,#3b7bff,#00c2a8);border:0;color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -181,22 +189,48 @@ a.btn{text-decoration:none;display:inline-block}
   </div>
 </main>
 
-<div id="editor"><div class="edbox">
-  <h3>Place the eye — <span id="edName"></span></h3>
-  <p>Your eyeball is used for <b>both eyes</b>. Drag each one into its socket (yellow = the one you’re editing), and resize with the slider.</p>
-  <canvas id="ec"></canvas>
-  <div class="eyesel"><button id="eSel0" class="btn sm on">Left eye (L)</button><button id="eSel1" class="btn sm">Right eye (R)</button><button id="eMirror" class="btn sm">⇋ Mirror to other eye</button></div>
-  <label class="f"><span>Eyeball size <b><output id="eSizeV"></output> %</b> <small>(of face width)</small></span><input type="range" id="eSize" min="5" max="120" step="1"></label>
-  <label class="f"><span>Eyeball travel distance <b><output id="eTravelV"></output> %</b> <small>(white dots = start / end; 0 = stays still)</small></span><input type="range" id="eTravel" min="0" max="300" step="1"></label>
-  <label class="f"><span>Eye tilt <b><output id="eTiltV"></output>°</b> <small>(angle of the path, to follow a slanted eye)</small></span><input type="range" id="eTilt" min="-45" max="45" step="1"></label>
-  <label class="f"><span>Travel direction for this character</span><select id="eDir"><option value="auto">Auto (use global setting)</option><option value="ltr">Left → Right</option><option value="rtl">Right → Left</option></select></label>
-  <label class="chk"><input type="checkbox" id="eSpinOn" checked> Spin the eyeball (untick to keep it still while it slides)</label>
-  <label class="f"><span>Spin (× speed, negative = reverse) <b><output id="eSpinV"></output></b></span><input type="range" id="eSpin" min="-3" max="3" step="0.1"></label>
-  <label class="chk"><input type="checkbox" id="eSame" checked> Keep both eyes the same size</label>
-  <label class="chk"><input type="checkbox" id="eTwo" checked> Two eyes (untick for a single-eye close-up)</label>
-  <label class="chk"><input type="checkbox" id="eTop"> Draw eyeball <b>on top</b> of face (untick if the face PNG has a transparent hole so the lids cover the iris)</label>
-  <div class="acts"><button class="btn" id="eAuto">Auto-find transparent socket</button><button class="btn pri" id="edDone" style="font-size:15px;padding:10px 20px">Done</button></div>
-</div></div>
+<div id="editor">
+  <div class="eh">
+    <button id="edPrev" class="ib" title="Previous character">‹</button>
+    <div class="etitle"><b id="edName"></b><small id="edIdx"></small></div>
+    <button id="edNext" class="ib" title="Next character">›</button>
+    <span class="sp"></span>
+    <button id="eAuto" class="btn sm">✨ Auto-detect eyes</button>
+    <button id="edDone" class="btn pri sm" style="padding:8px 18px">✔ Done</button>
+  </div>
+  <div class="ebody">
+    <div class="ecanvas" id="ecWrap">
+      <canvas id="ec"></canvas>
+      <div class="zoomctl"><button id="zIn">＋</button><button id="zOut">－</button><button id="zFit">Fit</button><button id="zEye">🔍 Eye</button></div>
+      <div class="hint">Drag the yellow eye area onto the eye · <b style="color:#ffd600">■</b> side handle = area width · <b style="color:#ffd600">■</b> top handle = area height · <b style="color:#ff4d6d">●</b> = eyeball size · pinch / scroll to zoom</div>
+    </div>
+    <div class="epanel">
+      <div class="eyesel"><button id="eSel0" class="btn sm on">Left eye (L)</button><button id="eSel1" class="btn sm">Right eye (R)</button><button id="eMirror" class="btn sm">⇋ Mirror to other eye</button></div>
+      <label class="chk" id="eSameRow"><input type="checkbox" id="eSame" checked> Keep both eyes the same (size, area, mirrored tilt)</label>
+
+      <div class="grp">Eyeball</div>
+      <label class="f"><span>Eyeball size <b><output id="eSizeV"></output> %</b></span><input type="range" id="eSize" min="1" max="120" step="0.5"></label>
+      <label class="chk"><input type="checkbox" id="eSpinOn" checked> Spin the eyeball (untick to keep it still)</label>
+      <label class="f"><span>Spin speed × <b><output id="eSpinV"></output></b> <small>(negative = reverse)</small></span><input type="range" id="eSpin" min="-3" max="3" step="0.1"></label>
+
+      <div class="grp">Eye area <small>(the eyeball is only visible inside it)</small></div>
+      <label class="f"><span>Area width <b><output id="eAWV"></output> %</b></span><input type="range" id="eAW" min="1" max="95" step="0.5"></label>
+      <label class="f"><span>Area height <b><output id="eAHV"></output> %</b></span><input type="range" id="eAH" min="1" max="70" step="0.5"></label>
+      <label class="f"><span>Tilt <b><output id="eTiltV"></output>°</b> <small>(follow a slanted eye)</small></span><input type="range" id="eTilt" min="-45" max="45" step="1"></label>
+      <label class="chk"><input type="checkbox" id="eClip" checked> Hide the eyeball outside the eye area</label>
+
+      <div class="grp">Movement</div>
+      <label class="f"><span>Travel reach <b><output id="eReachV"></output> %</b> <small>(100 = end to end of the eye area, 0 = stays still)</small></span><input type="range" id="eReach" min="0" max="120" step="1"></label>
+      <label class="f"><span>Direction for this character</span><select id="eDir"><option value="auto">Auto (use global setting)</option><option value="ltr">Left → Right</option><option value="rtl">Right → Left</option></select></label>
+
+      <div class="grp">Options</div>
+      <label class="chk"><input type="checkbox" id="eTwo" checked> Two eyes (untick for a single-eye close-up)</label>
+      <label class="chk"><input type="checkbox" id="eTop" checked> Draw eyeball on top of the face <small style="color:var(--mut)">(untick if the face PNG has transparent holes)</small></label>
+      <label class="chk"><input type="checkbox" id="eFrame" checked> Show the video frame</label>
+      <label class="chk"><input type="checkbox" id="eMotion" checked> Play the eyeball motion</label>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>/*mp4-muxer 5.2.2 (MIT)*/
@@ -2193,11 +2227,22 @@ const Engine = (() => {
 
   const eyesOf = ch => (ch.two ? [ch.e[0], ch.e[1]] : [ch.e[0]]);
 
-  // eye positions in un-transformed screen space
+  // eye positions in un-transformed screen space. Each eye = centre, eyeball size,
+  // eye-area ellipse (aw x ah) and tilt. All stored as fractions of the face image width.
   function eyePoints(ch, W, H) {
     const L = faceLayout(ch.face, W, H);
-    return { L, pts: eyesOf(ch).map(e => ({ x: L.ox + e.x * L.dw, y: L.oy + e.y * L.dh, d: e.d * L.dw })) };
+    return {
+      L,
+      pts: eyesOf(ch).map(e => ({
+        x: L.ox + e.x * L.dw, y: L.oy + e.y * L.dh,
+        d: e.d * L.dw,
+        aw: (e.aw || e.d * 1.9) * L.dw, ah: (e.ah || e.d * 1.1) * L.dw,
+        tilt: ((e.tilt || 0) * Math.PI) / 180,
+      })),
+    };
   }
+  // how far (px) the eyeball can travel each side: edge of the eye area to the other edge
+  const travelPx = (ch, p) => Math.max(0, (p.aw - p.d) / 2) * (ch.reach === undefined ? 1 : ch.reach);
 
   // gentle floating motion (optional). returns fractions / radians
   function floatXf(t, amt, seed, slow) {
@@ -2230,15 +2275,17 @@ const Engine = (() => {
     ctx.scale(z, z);
     ctx.translate(-W / 2, -H / 2);
     const eye = ch.eye, ar = eye.height / eye.width;
-    const tv = (o.trav || 0) * (ch.travel || 0) * L.dw;
-    const ta = ((ch.tilt || 0) * Math.PI) / 180;
-    const tx = Math.cos(ta) * tv, ty = Math.sin(ta) * tv;
+    const clip = ch.clip !== false;
     const drawEyes = () => {
       for (const p of pts) {
         const d = p.d * (o.pulse || 1);
+        const tv = (o.trav || 0) * travelPx(ch, p);
         ctx.save();
-        ctx.translate(p.x + tx, p.y + ty);
-        ctx.rotate(o.angle || 0);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.tilt);
+        if (clip) { ctx.beginPath(); ctx.ellipse(0, 0, p.aw / 2, p.ah / 2, 0, 0, Math.PI * 2); ctx.clip(); }
+        ctx.translate(tv, 0);
+        ctx.rotate((o.angle || 0) - p.tilt);
         ctx.drawImage(eye, -d / 2, (-d * ar) / 2, d, d * ar);
         ctx.restore();
       }
@@ -2342,7 +2389,7 @@ const Engine = (() => {
     // exact place where the first eye will be on frame 0 of the first slot
     const st0 = slotState(0, slot0, ch, s, W, H, tl.entranceEnd);
     const { pts, L } = eyePoints(ch, W, H);
-    const tv0 = (st0.trav || 0) * (ch.travel || 0) * L.dw, ta0 = ((ch.tilt || 0) * Math.PI) / 180;
+    const tv0 = (st0.trav || 0) * travelPx(ch, pts[0]), ta0 = pts[0].tilt;
     const tp = camPoint({ x: pts[0].x + Math.cos(ta0) * tv0, y: pts[0].y + Math.sin(ta0) * tv0 }, W, H, st0);
     const tgt = { x: tp.x, y: tp.y, d: pts[0].d * st0.z };
     let x, y, D, rot;
@@ -2457,10 +2504,67 @@ const Engine = (() => {
       ex: (k.minx + k.maxx + 1) / 2 / w,
       ey: (k.miny + k.maxy + 1) / 2 / h,
       ed: Math.max(k.maxx - k.minx + 1, k.maxy - k.miny + 1) / w,
+      ew: (k.maxx - k.minx + 1) / w,
+      eh: (k.maxy - k.miny + 1) / w,
+      tilt: 0,
     }));
   }
 
-  return { DEFAULTS, buildTimeline, render, drawFaceScene, faceLayout, eyePoints, findHoles, spinRad };
+  /* Find blank white eyes (no eyeball drawn) in an ordinary face picture.
+   * px = RGBA bytes of a w*h image. Returns up to 2 eyes (left->right), same shape as findHoles. */
+  function findWhiteEyes(px, w, h) {
+    const N = w * h, white = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], a = px[i * 4 + 3];
+      const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
+      white[i] = a > 128 && mn >= 215 && mx - mn <= 34 ? 1 : 0;
+    }
+    const seen = new Uint8Array(N), stack = [];
+    const push = i => { if (!seen[i] && white[i]) { seen[i] = 1; stack.push(i); } };
+    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+    const flood = cb => {
+      while (stack.length) {
+        const i = stack.pop(); cb && cb(i);
+        const x = i % w, y = (i / w) | 0;
+        if (x > 0) push(i - 1); if (x < w - 1) push(i + 1);
+        if (y > 0) push(i - w); if (y < h - 1) push(i + w);
+      }
+    };
+    flood(null); // white connected to the picture edge = background, ignore
+    const cands = [];
+    for (let i = 0; i < N; i++) {
+      if (seen[i] || !white[i]) continue;
+      let minx = w, maxx = 0, miny = h, maxy = 0, n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+      seen[i] = 1; stack.push(i);
+      flood(j => { const x = j % w, y = (j / w) | 0; n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+        if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y; });
+      const bw = maxx - minx + 1, bh = maxy - miny + 1;
+      if (n < Math.max(12, N * 0.0012) || n > N * 0.16) continue;
+      if (bw / bh < 0.9 || bw / bh > 8 || n / (bw * bh) < 0.35) continue;
+      const mx = sx / n, my = sy / n;
+      const cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my;
+      let tilt = (0.5 * Math.atan2(2 * cxy, cxx - cyy) * 180) / Math.PI;
+      tilt = Math.max(-45, Math.min(45, tilt));
+      cands.push({ n, cx: (minx + maxx + 1) / 2, cy: (miny + maxy + 1) / 2, bw, bh, tilt });
+    }
+    if (!cands.length) return [];
+    let best = null;
+    for (let a = 0; a < cands.length; a++) for (let b = a + 1; b < cands.length; b++) {
+      const A = cands[a], B = cands[b];
+      if (Math.abs(A.cy - B.cy) / h > 0.1 || Math.abs(A.cx - B.cx) / w < 0.12) continue;
+      const ratio = Math.min(A.n, B.n) / Math.max(A.n, B.n);
+      if (ratio < 0.4) continue;
+      const score = Math.min(A.n, B.n);
+      if (!best || score > best.score) best = { score, pair: [A, B] };
+    }
+    let pick;
+    if (best) pick = best.pair; else { cands.sort((p, q) => q.n - p.n); pick = [cands[0]]; }
+    pick.sort((p, q) => p.cx - q.cx);
+    return pick.map(k => ({ ex: k.cx / w, ey: k.cy / h, ed: Math.min(k.bh * 1.3, k.bw * 0.75) / w, ew: k.bw / w, eh: k.bh / w, tilt: k.tilt }));
+  }
+
+  return { DEFAULTS, buildTimeline, render, drawFaceScene, faceLayout, eyePoints, findHoles, findWhiteEyes, spinRad, travelPx };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -2494,15 +2598,36 @@ if (typeof module !== 'undefined') module.exports = Engine;
   const toast = (m, ms = 3200) => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); };
   const loadBmp = f => createImageBitmap(f);
 
-  function analyzeFace(bmp) {
-    const w = 96, h = Math.max(8, Math.round((96 * bmp.height) / bmp.width));
+  // Look for transparent eye holes first, then for blank white eyes.
+  function detectEyes(bmp) {
+    const w = 160, h = Math.max(8, Math.round((w * bmp.height) / bmp.width));
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(bmp, 0, 0, w, h);
     const px = x.getImageData(0, 0, w, h).data;
-    const a = new Uint8Array(w * h);
-    for (let i = 0; i < a.length; i++) a[i] = px[i * 4 + 3];
-    return Engine.findHoles(a, w, h);
+    const al = new Uint8Array(w * h);
+    for (let i = 0; i < al.length; i++) al[i] = px[i * 4 + 3];
+    const holes = Engine.findHoles(al, w, h);
+    if (holes.length) return { type: 'hole', list: holes };
+    const whites = Engine.findWhiteEyes(px, w, h);
+    if (whites.length) return { type: 'white', list: whites };
+    return null;
+  }
+  function applyDetected(c, det) {
+    if (!det) { c.eyeOnTop = true; c.clip = true; c.auto = false; return false; }
+    det.list.forEach((h, i) => {
+      const white = det.type === 'white';
+      c.e[i] = {
+        x: h.ex, y: h.ey,
+        d: Math.min(1.2, Math.min(h.eh * 1.3, h.ew * 0.75)),
+        aw: Math.min(0.95, h.ew * (white ? 1.04 : 1)), ah: Math.min(0.7, h.eh * (white ? 1.06 : 1)),
+        tilt: h.tilt || 0,
+      };
+    });
+    c.two = det.list.length > 1;
+    c.eyeOnTop = det.type !== 'hole'; c.clip = det.type !== 'hole';
+    c.auto = true; c.placed = false;
+    return true;
   }
 
   /* ---------- preview ---------- */
@@ -2587,8 +2712,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
           <label class="chk mini"><input type="checkbox" data-act="float" ${c.float ? 'checked' : ''}> Floating</label>
         </div>
         <div class="char-bot">
-          <span class="status ${ok ? 'ok' : 'warn'}">${ok ? '✓ ready' : 'needs eyeball + face'}</span>
-          <button class="btn sm" data-act="place" ${ok ? '' : 'disabled'}>🎯 Place &amp; adjust eye</button>
+          <span class="status ${ok && c.placed ? 'ok' : 'warn'}">${!ok ? 'needs eyeball + face' : c.placed ? '✓ eyes placed' : c.auto ? '⚠ auto-placed — please check' : '⚠ place the eyes'}</span>
+          <button class="btn sm ${ok && !c.placed ? 'pri2' : ''}" data-act="place" ${ok ? '' : 'disabled'}>🎯 Adjust eye area</button>
         </div>`;
       host.appendChild(el);
     });
@@ -2604,23 +2729,15 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
 
   const newChar = () => ({ id: uid++, name: `Character ${data.chars.length + 1}`, eye: null, face: null, eyeURL: '', faceURL: '',
-    e: [{ x: 0.3, y: 0.5, d: 0.2 }, { x: 0.7, y: 0.5, d: 0.2 }], two: true, eyeOnTop: true, spin: 1, travel: 0.05, tilt: 0, dir: 'auto', spinOn: true, float: false, fseed: Math.random() * 6 });
+    e: [{ x: 0.36, y: 0.5, d: 0.12, aw: 0.22, ah: 0.09, tilt: 6 }, { x: 0.64, y: 0.5, d: 0.12, aw: 0.22, ah: 0.09, tilt: -6 }],
+    two: true, eyeOnTop: true, clip: true, reach: 1, spin: 1, dir: 'auto', spinOn: true, float: false, fseed: Math.random() * 6,
+    auto: false, placed: false, opened: false });
   $('#addChar').onclick = () => {
     data.chars.push(newChar());
     renderChars();
     setTimeout(() => $('#chars').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
   };
 
-  function applyHoles(c, holes) {
-    if (holes && holes.length) {
-      holes.forEach((h, i) => { c.e[i] = { x: h.ex, y: h.ey, d: Math.min(1.2, h.ed * 0.62) }; });
-      c.travel = Math.min(0.3, holes[0].ed * 0.19);
-      c.two = holes.length > 1; c.eyeOnTop = false;
-      toast(holes.length > 1 ? 'Both eye sockets found — eyeball placed in both' : 'One eye socket found and filled');
-      return true;
-    }
-    c.eyeOnTop = true; return false;
-  }
   $('#chars').addEventListener('input', e => {
     const a = e.target.dataset.act, el = e.target.closest('.char');
     if (!el) return;
@@ -2647,11 +2764,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
       if (a === 'eye') { c.eye = bmp; c.eyeURL = URL.createObjectURL(f); }
       else {
         c.face = bmp; c.faceURL = URL.createObjectURL(f);
-        applyHoles(c, analyzeFace(bmp));
+        const ok = applyDetected(c, detectEyes(bmp));
+        toast(ok ? 'Eyes found automatically — please check them on the next screen' : 'Could not find the eyes automatically — place them on the next screen', 4200);
       }
       renderChars();
-      if (c.eye && c.face && a === 'face' && !readyChars()[0]) { /* noop */ }
-      if (c.eye && c.face) toast('Tap “Place & adjust eye” to line the eyeball up with the socket');
+      if (c.eye && c.face && !c.opened) { c.opened = true; setTimeout(() => openEditor(c), 350); }
     } catch (err) { toast('Could not read that image'); }
   });
   $('#chars').addEventListener('click', e => {
@@ -2725,108 +2842,226 @@ if (typeof module !== 'undefined') module.exports = Engine;
   $('#play').onclick = () => setPlaying(!playing);
   $('#seek').addEventListener('input', e => { playT = parseFloat(e.target.value); if (playing) startAudio(playT); drawPreview(); });
 
-  /* ---------- eye editor ---------- */
-  const ed = { ch: null, raf: 0, t0: 0, active: 0 };
-  const ec = $('#ec'), ex = ec.getContext('2d');
+  /* ---------- full-screen eye-area editor ---------- */
+  const ed = { ch: null, active: 0, raf: 0, t0: 0, view: { s: 1, tx: 0, ty: 0, fit: 1 }, mode: null, grab: null, ptrs: new Map(), pinch: null, showFrame: true, motion: true, init: false };
+  const ec = $('#ec'), ex = ec.getContext('2d'), wrap = $('#ecWrap');
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const iw = () => ed.ch.face.width, ih = () => ed.ch.face.height;
+  const eyesNow = () => Engine.eyePoints(ed.ch, iw(), ih()).pts;
+  const toImg = (sx, sy) => ({ x: (sx - ed.view.tx) / ed.view.s, y: (sy - ed.view.ty) / ed.view.s });
+  const ptrPos = e => { const r = ec.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function fitView() {
+    const cw = wrap.clientWidth, chh = wrap.clientHeight;
+    const s = Math.min(cw / iw(), chh / ih()) * 0.94;
+    ed.view = { s, fit: s, tx: (cw - iw() * s) / 2, ty: (chh - ih() * s) / 2 };
+  }
+  function zoomAt(qx, qy, factor) {
+    const v = ed.view, s2 = clamp(v.s * factor, v.fit * 0.4, v.fit * 40);
+    v.tx = qx - ((qx - v.tx) / v.s) * s2; v.ty = qy - ((qy - v.ty) / v.s) * s2; v.s = s2;
+  }
+  const curEye = () => ed.ch.e[ed.active];
   function syncEditorUI() {
-    const ch = ed.ch, e = ch.e[ed.active];
-    $('#eSize').value = Math.round(e.d * 100); $('#eSizeV').textContent = Math.round(e.d * 100);
-    $('#eSpin').value = ch.spin; $('#eSpinV').textContent = ch.spin; $('#eSpinOn').checked = ch.spinOn !== false;
-    $('#eTop').checked = ch.eyeOnTop; $('#eTwo').checked = ch.two;
-    $('#eTravel').value = Math.round(ch.travel * 1000); $('#eTravelV').textContent = (ch.travel * 100).toFixed(1);
-    $('#eTilt').value = ch.tilt; $('#eTiltV').textContent = ch.tilt; $('#eDir').value = ch.dir;
+    const ch = ed.ch, e = curEye();
+    const set = (id, v, txt) => { $('#' + id).value = v; const o = $('#' + id + 'V'); if (o) o.textContent = txt === undefined ? v : txt; };
+    set('eSize', Math.round(e.d * 100)); set('eAW', Math.round(e.aw * 100)); set('eAH', Math.round(e.ah * 100));
+    set('eTilt', Math.round(e.tilt || 0)); set('eReach', Math.round((ch.reach === undefined ? 1 : ch.reach) * 100));
+    set('eSpin', ch.spin);
+    $('#eSpinOn').checked = ch.spinOn !== false; $('#eTop').checked = ch.eyeOnTop; $('#eTwo').checked = ch.two; $('#eClip').checked = ch.clip !== false;
+    $('#eDir').value = ch.dir;
     $('#eSel0').classList.toggle('on', ed.active === 0);
     $('#eSel1').classList.toggle('on', ed.active === 1);
     $('#eSel1').style.display = ch.two ? '' : 'none';
-    $('#eSame').parentElement.style.display = ch.two ? '' : 'none';
     $('#eMirror').style.display = ch.two ? '' : 'none';
+    $('#eSameRow').style.display = ch.two ? '' : 'none';
+    const ready = readyChars(); const k = ready.indexOf(ch);
+    $('#edIdx').textContent = ready.length > 1 ? `${k + 1} / ${ready.length}` : '';
+    $('#edPrev').disabled = k <= 0; $('#edNext').disabled = k < 0 || k >= ready.length - 1;
+    $('#edName').textContent = ch.name;
   }
   function openEditor(ch) {
-    ed.ch = ch; ed.active = 0; setPlaying(false);
-    const [w, h] = outSize();
-    const maxW = Math.min(window.innerWidth * 0.9, 400), maxH = window.innerHeight * 0.5;
-    const k = Math.min(maxW / w, maxH / h);
-    ec.width = Math.round(w * k); ec.height = Math.round(h * k);
-    ec.style.width = ec.width + 'px'; ec.style.height = ec.height + 'px';
-    $('#edName').textContent = ch.name;
+    cancelAnimationFrame(ed.raf);
+    setPlaying(false);
+    ed.ch = ch; ed.active = 0; ed.init = false; ed.mode = null; ed.ptrs.clear();
+    ec.width = 1; ec.height = 1;
     syncEditorUI();
-    $('#editor').classList.add('on');
+    $('#editor').classList.add('on'); document.body.style.overflow = 'hidden';
     ed.t0 = performance.now();
-    const step = () => {
-      if (!$('#editor').classList.contains('on')) return;
-      const t = (performance.now() - ed.t0) / 1000;
-      const c = ed.ch;
-      Engine.drawFaceScene(ex, ec.width, ec.height, c, { z: 1, angle: Engine.spinRad(c, S) * t, trav: Math.sin(t * 2.2) }, S);
-      const { pts } = Engine.eyePoints(c, ec.width, ec.height);
-      pts.forEach((T, i) => {
-        const L = Engine.faceLayout(c.face, ec.width, ec.height), tv = c.travel * L.dw, an = (c.tilt * Math.PI) / 180;
-        ex.save(); ex.strokeStyle = 'rgba(255,255,255,.55)'; ex.lineWidth = 1; ex.setLineDash([2, 3]);
-        ex.beginPath(); ex.moveTo(T.x - Math.cos(an) * tv, T.y - Math.sin(an) * tv); ex.lineTo(T.x + Math.cos(an) * tv, T.y + Math.sin(an) * tv); ex.stroke();
-        ex.setLineDash([]); ex.fillStyle = 'rgba(255,255,255,.8)';
-        for (const sg of [-1, 1]) { ex.beginPath(); ex.arc(T.x + sg * Math.cos(an) * tv, T.y + sg * Math.sin(an) * tv, 2.5, 0, 7); ex.fill(); }
-        ex.restore();
-        ex.save(); ex.strokeStyle = i === ed.active ? 'rgba(255,214,0,.95)' : 'rgba(0,255,200,.8)'; ex.lineWidth = i === ed.active ? 2.2 : 1.4; ex.setLineDash([5, 4]);
-        ex.beginPath(); ex.arc(T.x, T.y, T.d / 2, 0, 7); ex.stroke();
-        ex.beginPath(); ex.moveTo(T.x - 9, T.y); ex.lineTo(T.x + 9, T.y); ex.moveTo(T.x, T.y - 9); ex.lineTo(T.x, T.y + 9); ex.stroke();
-        ex.setLineDash([]); ex.fillStyle = ex.strokeStyle; ex.font = '12px sans-serif'; ex.fillText(i === 0 ? 'L' : 'R', T.x - 3, T.y - T.d / 2 - 5);
-        ex.restore();
-      });
-      ed.raf = requestAnimationFrame(step);
-    };
-    cancelAnimationFrame(ed.raf); step();
+    ed.raf = requestAnimationFrame(editorFrame);
   }
-  function closeEditor() { $('#editor').classList.remove('on'); cancelAnimationFrame(ed.raf); renderChars(); }
-  $('#edDone').onclick = closeEditor;
-  const canvasPos = e => {
-    const r = ec.getBoundingClientRect();
-    return { px: ((e.clientX - r.left) / r.width) * ec.width, py: ((e.clientY - r.top) / r.height) * ec.height };
-  };
-  const moveEye = e => {
-    const { px, py } = canvasPos(e);
-    const L = Engine.faceLayout(ed.ch.face, ec.width, ec.height);
-    const E = ed.ch.e[ed.active];
-    E.x = Math.min(1, Math.max(0, (px - L.ox) / L.dw));
-    E.y = Math.min(1, Math.max(0, (py - L.oy) / L.dh));
-  };
-  let drag = false;
-  ec.addEventListener('pointerdown', e => {
-    drag = true; ec.setPointerCapture(e.pointerId);
-    if (ed.ch.two) { // grab whichever eye is closest
-      const { px, py } = canvasPos(e);
-      const { pts } = Engine.eyePoints(ed.ch, ec.width, ec.height);
-      const d0 = Math.hypot(px - pts[0].x, py - pts[0].y), d1 = Math.hypot(px - pts[1].x, py - pts[1].y);
-      ed.active = d1 < d0 ? 1 : 0; syncEditorUI();
+  function closeEditor() {
+    ed.ch.placed = true;
+    $('#editor').classList.remove('on'); document.body.style.overflow = '';
+    cancelAnimationFrame(ed.raf); renderChars();
+  }
+  function editorFrame() {
+    if (!$('#editor').classList.contains('on')) return;
+    const c = ed.ch, dpr = window.devicePixelRatio || 1, cw = wrap.clientWidth, chh = wrap.clientHeight;
+    if (ec.width !== Math.round(cw * dpr) || ec.height !== Math.round(chh * dpr)) {
+      ec.width = Math.round(cw * dpr); ec.height = Math.round(chh * dpr);
+      if (!ed.init) { fitView(); ed.init = true; }
     }
-    moveEye(e);
+    const t = (performance.now() - ed.t0) / 1000;
+    ex.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ex.fillStyle = '#0a0d14'; ex.fillRect(0, 0, cw, chh);
+    const moving = ed.motion && !ed.mode;
+    ex.save();
+    ex.translate(ed.view.tx, ed.view.ty); ex.scale(ed.view.s, ed.view.s);
+    Engine.drawFaceScene(ex, iw(), ih(), c, { z: 1, trav: moving ? Math.sin(t * 1.7) : 0, angle: moving ? Engine.spinRad(c, S) * t : 0 }, S);
+    ex.restore();
+    drawOverlay(c, cw, chh);
+    ed.raf = requestAnimationFrame(editorFrame);
+  }
+  const rotLocal = (p, ix, iy) => { const dx = ix - p.x, dy = iy - p.y, c = Math.cos(p.tilt), s = Math.sin(p.tilt); return { lx: dx * c + dy * s, ly: -dx * s + dy * c }; };
+  function handlePos(p, k) {
+    const l = k === 'w' ? { x: p.aw / 2, y: 0 } : k === 'h' ? { x: 0, y: -p.ah / 2 } : { x: (p.d / 2) * 0.7071, y: (p.d / 2) * 0.7071 };
+    const c = Math.cos(p.tilt), s = Math.sin(p.tilt);
+    return { x: p.x + l.x * c - l.y * s, y: p.y + l.x * s + l.y * c };
+  }
+  function drawOverlay(c, cw, chh) {
+    const { s, tx, ty } = ed.view, pts = eyesNow(), n = c.two ? 2 : 1;
+    if (ed.showFrame) {
+      const [W, H] = outSize();
+      const sc = Math.max(W / iw(), H / ih()), z0 = 1 + 2 * S.pan;
+      const vw = W / sc / z0, vh = H / sc / z0, ext = (S.pan * W) / (sc * z0), cx = iw() / 2, cy = ih() / 2;
+      const x0 = tx + (cx - vw / 2 - ext) * s, y0 = ty + (cy - vh / 2) * s, w0 = (vw + 2 * ext) * s, h0 = vh * s;
+      ex.save();
+      ex.fillStyle = 'rgba(0,0,0,.55)'; ex.beginPath(); ex.rect(0, 0, cw, chh); ex.rect(x0, y0, w0, h0); ex.fill('evenodd');
+      ex.setLineDash([6, 5]); ex.strokeStyle = 'rgba(255,255,255,.6)'; ex.lineWidth = 1.2; ex.strokeRect(x0, y0, w0, h0);
+      ex.setLineDash([]); ex.strokeStyle = 'rgba(255,255,255,.9)'; ex.lineWidth = 1.6; ex.strokeRect(tx + (cx - vw / 2) * s, y0, vw * s, h0);
+      ex.fillStyle = 'rgba(255,255,255,.9)'; ex.font = '11px sans-serif'; ex.fillText('video frame · dashed = slide range', tx + (cx - vw / 2) * s + 6, y0 + 15);
+      ex.restore();
+    }
+    pts.slice(0, n).forEach((p, i) => {
+      const act = i === ed.active;
+      ex.save();
+      ex.translate(tx + p.x * s, ty + p.y * s); ex.rotate(p.tilt);
+      ex.strokeStyle = act ? '#ffd600' : 'rgba(0,255,200,.95)'; ex.lineWidth = act ? 2.2 : 1.5;
+      ex.setLineDash(act ? [] : [6, 4]);
+      ex.beginPath(); ex.ellipse(0, 0, (p.aw / 2) * s, (p.ah / 2) * s, 0, 0, Math.PI * 2); ex.stroke();
+      ex.setLineDash([3, 3]); ex.strokeStyle = 'rgba(255,255,255,.8)'; ex.lineWidth = 1;
+      ex.beginPath(); ex.arc(0, 0, (p.d / 2) * s, 0, Math.PI * 2); ex.stroke();
+      ex.setLineDash([]); ex.fillStyle = act ? '#ffd600' : '#00ffc8'; ex.font = 'bold 13px sans-serif';
+      ex.rotate(-p.tilt); ex.fillText(i === 0 ? 'L' : 'R', -4, -(p.ah / 2) * s - 8);
+      ex.restore();
+      if (act) {
+        for (const k of ['w', 'h', 'd']) {
+          const h = handlePos(p, k), X = tx + h.x * s, Y = ty + h.y * s;
+          ex.save(); ex.fillStyle = k === 'd' ? '#ff4d6d' : '#ffd600'; ex.strokeStyle = '#000'; ex.lineWidth = 1.5;
+          ex.beginPath();
+          if (k === 'd') ex.arc(X, Y, 9, 0, Math.PI * 2); else ex.rect(X - 8, Y - 8, 16, 16);
+          ex.fill(); ex.stroke(); ex.restore();
+        }
+      }
+    });
+  }
+  function hitTest(qx, qy) {
+    const { s, tx, ty } = ed.view, pts = eyesNow(), n = ed.ch.two ? 2 : 1;
+    const a = pts[ed.active];
+    for (const k of ['d', 'w', 'h']) {
+      const h = handlePos(a, k);
+      if (Math.hypot(qx - (tx + h.x * s), qy - (ty + h.y * s)) <= 22) return { k, i: ed.active };
+    }
+    const im = toImg(qx, qy);
+    let bi = -1, bd = 1e9;
+    for (let i = 0; i < n; i++) {
+      const l = rotLocal(pts[i], im.x, im.y);
+      const r = Math.hypot(l.lx / (pts[i].aw / 2 || 1), l.ly / (pts[i].ah / 2 || 1));
+      if (r <= 1.3 && r < bd) { bd = r; bi = i; }
+    }
+    return bi >= 0 ? { k: 'move', i: bi } : { k: 'pan' };
+  }
+  function sibling(prop, val) {
+    const ch = ed.ch;
+    if (!ch.two || !$('#eSame').checked || !['d', 'aw', 'ah', 'tilt'].includes(prop)) return;
+    const o = ch.e[1 - ed.active];
+    o[prop] = prop === 'tilt' ? -val : val;
+  }
+  function setProp(prop, val) {
+    curEye()[prop] = val; sibling(prop, val); ed.ch.placed = true;
+  }
+  ec.addEventListener('pointerdown', e => {
+    ec.setPointerCapture(e.pointerId);
+    const q = ptrPos(e); ed.ptrs.set(e.pointerId, q);
+    if (ed.ptrs.size === 2) {
+      const [p1, p2] = [...ed.ptrs.values()];
+      ed.pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, mx: (p1.x + p2.x) / 2, my: (p1.y + p2.y) / 2, v: { ...ed.view } };
+      ed.mode = 'pinch'; return;
+    }
+    const h = hitTest(q.x, q.y);
+    ed.mode = h.k;
+    if (h.i !== undefined && h.i !== ed.active) { ed.active = h.i; syncEditorUI(); }
+    const im = toImg(q.x, q.y), p = eyesNow()[ed.active];
+    ed.grab = { ox: im.x - p.x, oy: im.y - p.y, sx: q.x, sy: q.y, tx: ed.view.tx, ty: ed.view.ty };
   });
-  ec.addEventListener('pointermove', e => { if (drag) moveEye(e); });
-  ec.addEventListener('pointerup', () => { drag = false; });
-  const setSize = v => {
-    const d = v / 100;
-    ed.ch.e[ed.active].d = d;
-    if (ed.ch.two && $('#eSame').checked) ed.ch.e[1 - ed.active].d = d;
-    $('#eSize').value = v; $('#eSizeV').textContent = v;
+  ec.addEventListener('pointermove', e => {
+    if (!ed.ptrs.has(e.pointerId)) return;
+    const q = ptrPos(e); ed.ptrs.set(e.pointerId, q);
+    if (ed.mode === 'pinch' && ed.ptrs.size >= 2) {
+      const [p1, p2] = [...ed.ptrs.values()], P = ed.pinch;
+      const dist = Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1, mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      const s2 = clamp(P.v.s * (dist / P.d0), P.v.fit * 0.4, P.v.fit * 40);
+      ed.view.s = s2; ed.view.tx = mx - ((P.mx - P.v.tx) / P.v.s) * s2; ed.view.ty = my - ((P.my - P.v.ty) / P.v.s) * s2;
+      return;
+    }
+    if (!ed.mode) return;
+    const im = toImg(q.x, q.y), E = curEye(), p = eyesNow()[ed.active];
+    if (ed.mode === 'pan') { ed.view.tx = ed.grab.tx + (q.x - ed.grab.sx); ed.view.ty = ed.grab.ty + (q.y - ed.grab.sy); return; }
+    if (ed.mode === 'move') { setProp('x', clamp((im.x - ed.grab.ox) / iw(), 0, 1)); E.y = clamp((im.y - ed.grab.oy) / ih(), 0, 1); }
+    else {
+      const l = rotLocal(p, im.x, im.y);
+      if (ed.mode === 'w') setProp('aw', clamp((2 * Math.abs(l.lx)) / iw(), 0.01, 0.95));
+      if (ed.mode === 'h') setProp('ah', clamp((2 * Math.abs(l.ly)) / iw(), 0.01, 0.7));
+      if (ed.mode === 'd') setProp('d', clamp((2 * Math.hypot(l.lx, l.ly)) / iw(), 0.01, 1.2));
+    }
+    ed.ch.placed = true;
+    if (ed.mode !== 'move') syncEditorUI();
+  });
+  const endPtr = e => {
+    ed.ptrs.delete(e.pointerId);
+    if (ed.ptrs.size < 2 && ed.mode === 'pinch') ed.mode = null;
+    if (ed.ptrs.size === 0) ed.mode = null;
   };
-  ec.addEventListener('wheel', e => { e.preventDefault(); setSize(Math.min(120, Math.max(5, Math.round(ed.ch.e[ed.active].d * 100) - Math.sign(e.deltaY) * 2))); }, { passive: false });
-  $('#eSize').oninput = e => setSize(parseFloat(e.target.value));
-  $('#eSpinOn').onchange = e => { ed.ch.spinOn = e.target.checked; };
+  ec.addEventListener('pointerup', endPtr); ec.addEventListener('pointercancel', endPtr);
+  ec.addEventListener('wheel', e => { e.preventDefault(); const q = ptrPos(e); zoomAt(q.x, q.y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  $('#zIn').onclick = () => zoomAt(wrap.clientWidth / 2, wrap.clientHeight / 2, 1.3);
+  $('#zOut').onclick = () => zoomAt(wrap.clientWidth / 2, wrap.clientHeight / 2, 1 / 1.3);
+  $('#zFit').onclick = () => fitView();
+  $('#zEye').onclick = () => { // zoom onto the active eye
+    const p = eyesNow()[ed.active], cw = wrap.clientWidth, chh = wrap.clientHeight;
+    const s = Math.min(cw / (p.aw * 2.4), chh / (p.aw * 1.6));
+    ed.view.s = s; ed.view.tx = cw / 2 - p.x * s; ed.view.ty = chh / 2 - p.y * s;
+  };
+
+  // sliders / toggles
+  const sl = (id, prop, k) => { $('#' + id).oninput = e => { setProp(prop, parseFloat(e.target.value) / k); const o = $('#' + id + 'V'); if (o) o.textContent = e.target.value; }; };
+  sl('eSize', 'd', 100); sl('eAW', 'aw', 100); sl('eAH', 'ah', 100); sl('eTilt', 'tilt', 1);
+  $('#eReach').oninput = e => { ed.ch.reach = parseFloat(e.target.value) / 100; $('#eReachV').textContent = e.target.value; ed.ch.placed = true; };
   $('#eSpin').oninput = e => { ed.ch.spin = parseFloat(e.target.value); $('#eSpinV').textContent = e.target.value; };
-  $('#eTravel').oninput = e => { ed.ch.travel = e.target.value / 1000; $('#eTravelV').textContent = (ed.ch.travel * 100).toFixed(1); };
-  $('#eTilt').oninput = e => { ed.ch.tilt = parseFloat(e.target.value); $('#eTiltV').textContent = e.target.value; };
-  $('#eDir').onchange = e => { ed.ch.dir = e.target.value; };
+  $('#eSpinOn').onchange = e => { ed.ch.spinOn = e.target.checked; };
   $('#eTop').onchange = e => { ed.ch.eyeOnTop = e.target.checked; };
+  $('#eClip').onchange = e => { ed.ch.clip = e.target.checked; };
+  $('#eDir').onchange = e => { ed.ch.dir = e.target.value; };
   $('#eTwo').onchange = e => { ed.ch.two = e.target.checked; if (!ed.ch.two) ed.active = 0; syncEditorUI(); };
+  $('#eFrame').onchange = e => { ed.showFrame = e.target.checked; };
+  $('#eMotion').onchange = e => { ed.motion = e.target.checked; };
   $('#eSel0').onclick = () => { ed.active = 0; syncEditorUI(); };
   $('#eSel1').onclick = () => { ed.active = 1; syncEditorUI(); };
   $('#eMirror').onclick = () => {
-    const src = ed.ch.e[ed.active], dst = ed.ch.e[1 - ed.active];
-    dst.x = 1 - src.x; dst.y = src.y; dst.d = src.d; toast('Other eye mirrored from this one');
+    const src = curEye(), dst = ed.ch.e[1 - ed.active];
+    Object.assign(dst, { x: 1 - src.x, y: src.y, d: src.d, aw: src.aw, ah: src.ah, tilt: -(src.tilt || 0) });
+    ed.ch.placed = true; toast('Other eye mirrored from this one');
   };
   $('#eAuto').onclick = () => {
-    const ok = applyHoles(ed.ch, analyzeFace(ed.ch.face));
-    if (ok) { $('#eTop').checked = false; syncEditorUI(); }
-    else toast('No transparent eye holes in this face image — place the eyes by hand');
+    const ok = applyDetected(ed.ch, detectEyes(ed.ch.face));
+    if (ok) { ed.active = 0; syncEditorUI(); toast('Eyes detected — fine-tune them if needed'); }
+    else toast('Could not detect the eyes in this picture — drag the yellow area onto each eye');
   };
+  const goto = dir => {
+    const ready = readyChars(), k = ready.indexOf(ed.ch), nx = ready[k + dir];
+    if (nx) { ed.ch.placed = true; openEditor(nx); }
+  };
+  $('#edPrev').onclick = () => goto(-1); $('#edNext').onclick = () => goto(1);
+  $('#edDone').onclick = closeEditor;
 
   /* ---------- export ---------- */
   const sleep = ms => new Promise(r => setTimeout(r, ms));
