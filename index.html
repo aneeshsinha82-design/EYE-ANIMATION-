@@ -102,7 +102,7 @@ a.btn{text-decoration:none;display:inline-block}
       <h2>Export</h2>
       <div class="row">
         <label class="f"><span>Aspect ratio</span>
-          <select id="oAspect"><option value="9:16">9:16 — Reels / Shorts / TikTok</option><option value="4:5">4:5 — Instagram feed</option><option value="1:1">1:1 — Square</option><option value="16:9">16:9 — Landscape</option></select></label>
+          <select id="oAspect"><option value="9:16">9:16 — Reels / Shorts / TikTok</option><option value="4:5">4:5 — Instagram feed</option><option value="1:1">1:1 — Square</option><option value="4:3">4:3 — Classic landscape (like the Sharingan video)</option><option value="16:9">16:9 — Landscape</option></select></label>
         <label class="f"><span>Resolution <b id="resInfo"></b></span>
           <select id="oScale"><option value="1">Full HD (1080p)</option><option value="0.6667">HD (720p)</option></select></label>
         <label class="f"><span>Frame rate</span>
@@ -138,15 +138,23 @@ a.btn{text-decoration:none;display:inline-block}
       <div id="empty" class="empty">No characters yet. Add one, then upload its <b>eyeball</b> (round PNG) and its <b>face</b> (with the eye missing).</div>
       <div id="chars"></div>
       <button class="btn" id="addChar" style="width:100%">＋ Add character</button>
+      <div class="acts">
+        <label class="btn" style="cursor:pointer;flex:1;text-align:center">🖼 Add many faces at once<input type="file" id="bulkFaces" accept="image/*" multiple hidden></label>
+        <button class="btn" id="shareEye" style="flex:1">👁 Use one eyeball for all</button>
+      </div>
       <div class="note">First character’s eyeball does the rolling entrance. Order = order in the video (use ↑ ↓). Each face slides left → right like the reference, so it is shown slightly zoomed-in (reduce “Slide distance” to see more of it). For the sharpest video use face images of at least 1080 × 1920. Tick “Floating” on a character for a gentle drift.</div>
     </section>
 
     <section style="margin-top:16px">
       <h2>3 · Style &amp; timing</h2>
+      <div class="acts" style="margin:0 0 12px"><span class="note" style="margin:0;align-self:center">Quick looks:</span>
+        <button class="btn sm" data-preset="sharingan">👁 Sharingan (video 3)</button>
+        <button class="btn sm" data-preset="roll">🔄 Rolling eye (video 1)</button>
+        <button class="btn sm" data-preset="slide">↔ Iris slide (video 2)</button></div>
       <label class="chk"><input type="checkbox" id="entrance"> Eyeball rolling-in entrance (white screen)</label>
       <div class="row">
         <label class="f"><span>Entrance style</span>
-          <select id="entryStyle"><option value="roll">Eyeball rolls in from the left (video 1)</option><option value="rise">Pupil rises up from the bottom (video 2)</option></select></label>
+          <select id="entryStyle"><option value="roll">Eyeball rolls in from the left (video 1)</option><option value="rise">Pupil rises up from the bottom (video 2)</option><option value="bloom">Black → eyeball → white bloom (video 3)</option></select></label>
       </div>
       <div class="row">
         <label class="f"><span>Entrance caption <small>(roll style)</small></span><input type="text" id="entranceText" placeholder="My turn!!!"></label>
@@ -158,7 +166,7 @@ a.btn{text-decoration:none;display:inline-block}
         <label class="f"><span>Pacing</span>
           <select id="pacing"><option value="steady">Steady</option><option value="accelerate">Speed up</option><option value="burst">Like reference (steady → rapid burst → steady)</option></select></label>
         <label class="f"><span>Slide direction</span>
-          <select id="panDir"><option value="ltr">Left → Right (reference)</option><option value="rtl">Right → Left</option></select></label>
+          <select id="panDir"><option value="ltr">Left → Right (reference)</option><option value="rtl">Right → Left</option><option value="alt">Alternate each character</option></select></label>
         <label class="f"><span>Slide distance <b><output id="panV"></output></b></span><input type="range" id="pan" min="0" max="0.25" step="0.01"></label>
         <label class="f"><span>Eyeball travel inside eye</span>
           <select id="eyeDir"><option value="ltr">Left → Right</option><option value="rtl">Right → Left</option><option value="alt">Alternate each character</option></select></label>
@@ -166,6 +174,10 @@ a.btn{text-decoration:none;display:inline-block}
         <label class="f"><span>Cut style</span>
           <select id="cut"><option value="hard">Hard cut</option><option value="punch">Zoom punch</option><option value="flash">Punch + white flash</option></select></label>
         <label class="f"><span>Slow push-in <b><output id="zoomV"></output></b></span><input type="range" id="zoom" min="0" max="0.3" step="0.01"></label>
+        <label class="f"><span>Zoom direction</span><select id="zoomDir"><option value="in">Zoom in</option><option value="out">Zoom out</option></select></label>
+        <label class="f"><span>Up / down drift <b><output id="driftV"></output></b></span><input type="range" id="drift" min="0" max="0.1" step="0.005"></label>
+        <label class="f"><span>Eyeball glow <b><output id="glowV"></output></b></span><input type="range" id="glow" min="0" max="1" step="0.05"></label>
+        <label class="f"><span>Glow colour</span><input type="color" id="glowColor"></label>
         <label class="f"><span>Hand-drawn tremble <b><output id="shakeV"></output></b></span><input type="range" id="shake" min="0" max="0.015" step="0.001"></label>
         <label class="f"><span>Iris spin speed <b><output id="spinV"></output> °/s</b></span><input type="range" id="spin" min="60" max="900" step="10"></label>
         <label class="f"><span>Hold last character <b><output id="endHoldV"></output> s</b></span><input type="range" id="endHold" min="0" max="2" step="0.1"></label>
@@ -174,6 +186,8 @@ a.btn{text-decoration:none;display:inline-block}
         <label class="f"><span>White-scene background</span><input type="color" id="bg"></label>
         <label class="f"><span>Watermark / handle</span><input type="text" id="watermark" placeholder="@yourname"></label>
       </div>
+      <label class="chk"><input type="checkbox" id="glowAuto"> Take the glow colour from each eyeball automatically</label>
+      <label class="chk"><input type="checkbox" id="whip"> Quick zoom-streak on the very first cut (like the reference — a few frames only)</label>
       <label class="chk"><input type="checkbox" id="wmAll"> Show watermark on the whole video</label>
       <label class="chk"><input type="checkbox" id="endFade"> Fade to black at the end</label>
     </section>
@@ -2168,7 +2182,7 @@ const Engine = (() => {
     entrance: true,
     entranceDur: 2.0,
     entranceText: 'My turn!!!',
-    entryStyle: 'roll', // roll (from left, spinning) | rise (pupil rises from the bottom)
+    entryStyle: 'roll', // roll (from left) | rise (from bottom) | bloom (black -> white bloom)
     introTitle: '',
     watermark: '',
     wmAll: false,
@@ -2176,10 +2190,16 @@ const Engine = (() => {
     rounds: 1,
     pacing: 'steady',   // steady | accelerate | burst
     cut: 'hard',        // hard | punch | flash
+    glow: 0.6,          // soft glow around the eyeball
+    glowAuto: true,     // take the glow colour from the eyeball picture
+    glowColor: '#ff3b1a',
+    zoomDir: 'in',      // in | out
+    drift: 0.03,        // small up/down drift of the face
+    whip: false,        // brief zoom-streak on the very first cut (like the reference)
     pan: 0.10,          // left->right slide distance (fraction of width, each side of centre)
-    panDir: 'ltr',      // ltr | rtl
+    panDir: 'ltr',      // ltr | rtl | alt
     eyeDir: 'ltr',      // eyeball travel inside the eye: ltr | rtl | alt (alternates per character)
-    zoom: 0.04,         // slow push-in during each character
+    zoom: 0.06,         // slow push-in during each character
     shake: 0.003,       // hand-drawn tremble
     floatAmt: 1,        // intensity of the optional floating vibe
     spin: 240,          // iris rotation, deg / second
@@ -2285,6 +2305,7 @@ const Engine = (() => {
         ctx.rotate(p.tilt);
         if (clip) { ctx.beginPath(); ctx.ellipse(0, 0, p.aw / 2, p.ah / 2, 0, 0, Math.PI * 2); ctx.clip(); }
         ctx.translate(tv, 0);
+        drawGlow(ctx, d, glowCol(ch, s), s.glow);
         ctx.rotate((o.angle || 0) - p.tilt);
         ctx.drawImage(eye, -d / 2, (-d * ar) / 2, d, d * ar);
         ctx.restore();
@@ -2295,10 +2316,24 @@ const Engine = (() => {
     ctx.restore();
   }
 
+  function rgba(hex, a) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '') || [0, 'ff3b1a'];
+    const n = parseInt(m[1], 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function drawGlow(ctx, d, col, amt) {
+    if (!(amt > 0)) return;
+    const r = d / 2;
+    const g = ctx.createRadialGradient(0, 0, r * 0.75, 0, 0, r * 1.6);
+    g.addColorStop(0, rgba(col, Math.min(1, 0.6 * amt)));
+    g.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  const glowCol = (ch, s) => (s.glowAuto && ch.glowColor) || s.glowColor;
   const spinOn = ch => ch.spinOn !== false;
   const spinRad = (ch, s) => (spinOn(ch) ? (ch.spin * s.spin * Math.PI) / 180 : 0);
-  const panBase = s => 1 + 2 * s.pan;                       // base zoom so panning never shows edges
-  const panSign = s => (s.panDir === 'rtl' ? -1 : 1);
+  const panBase = s => 1 + 2 * Math.max(s.pan, s.drift || 0);   // base zoom so moving never shows edges
+  const panSign = (s, slot) => (s.panDir === 'rtl' ? -1 : s.panDir === 'alt' ? (slot.idx % 2 ? -1 : 1) : 1);
 
   function drawIntro(ctx, W, H, t, data, s, tl) {
     ctx.fillStyle = s.bg; ctx.fillRect(0, 0, W, H);
@@ -2346,7 +2381,7 @@ const Engine = (() => {
   }
   function entranceEndAngle(ch, W, s, E) {
     if (!spinOn(ch)) return 0;
-    if (s.entryStyle === 'rise') return E * spinRad(ch, s) * 0.6;
+    if (s.entryStyle === 'rise' || s.entryStyle === 'bloom') return E * spinRad(ch, s) * 0.6;
     return entranceRoll(1, 0.46 * W, W).roll + E * spinRad(ch, s) * 0.6;
   }
 
@@ -2354,12 +2389,13 @@ const Engine = (() => {
   function slotState(lt, slot, ch, s, W, H, tAbs) {
     const p = clamp(lt / slot.dur, 0, 1);
     const punch = s.cut === 'hard' ? 0 : PUNCH * Math.exp(-lt / 0.06);
-    const z = panBase(s) * (1 + s.zoom * (1 - Math.pow(1 - p, 2))) + punch;
+    const ze = 1 - Math.pow(1 - p, 2);
+    const z = panBase(s) * (1 + s.zoom * (s.zoomDir === 'out' ? 1 - ze : ze)) + punch;
     const pe = 0.6 * p + 0.4 * easeOutQuad(p);
-    const panX = lerp(-s.pan, s.pan, pe) * W * panSign(s);
+    const panX = lerp(-s.pan, s.pan, pe) * W * panSign(s, slot);
     const fr = Math.floor(tAbs * 12);
     let ox = panX + noise(fr * 2 + slot.idx * 7) * s.shake * W;
-    let oy = noise(fr * 2 + 1 + slot.idx * 7) * s.shake * W;
+    let oy = lerp(-(s.drift || 0), s.drift || 0, pe) * H * (slot.idx % 2 ? -1 : 1) + noise(fr * 2 + 1 + slot.idx * 7) * s.shake * W;
     let rot = 0;
     if (ch.float && s.floatAmt > 0) {
       const f = floatXf(tAbs, s.floatAmt, ch.fseed || 1, false);
@@ -2383,17 +2419,35 @@ const Engine = (() => {
     const E = tl.entranceEnd - tl.entranceStart;
     const lt = t - tl.entranceStart;
     const u = clamp(lt / E, 0, 1);
-    ctx.fillStyle = s.bg; ctx.fillRect(0, 0, W, H);
-    const rise = s.entryStyle === 'rise';
-    const D0 = (rise ? 0.34 : 0.46) * W, cy0 = H * (rise ? 0.47 : 0.44), bStart = rise ? 0.82 : 0.74;
+    ctx.fillStyle = s.entryStyle === 'bloom' ? '#000' : s.bg; ctx.fillRect(0, 0, W, H);
+    const rise = s.entryStyle === 'rise', bloom = s.entryStyle === 'bloom';
+    const D0 = (bloom ? 0.32 : rise ? 0.34 : 0.46) * W, cy0 = H * (bloom ? 0.5 : rise ? 0.47 : 0.44), bStart = bloom ? 0.84 : rise ? 0.82 : 0.74;
     // exact place where the first eye will be on frame 0 of the first slot
     const st0 = slotState(0, slot0, ch, s, W, H, tl.entranceEnd);
     const { pts, L } = eyePoints(ch, W, H);
     const tv0 = (st0.trav || 0) * travelPx(ch, pts[0]), ta0 = pts[0].tilt;
     const tp = camPoint({ x: pts[0].x + Math.cos(ta0) * tv0, y: pts[0].y + Math.sin(ta0) * tv0 }, W, H, st0);
     const tgt = { x: tp.x, y: tp.y, d: pts[0].d * st0.z };
-    let x, y, D, rot;
-    if (rise) {
+    let x, y, D, rot, fade = 1;
+    if (bloom) {
+      const kx = easeOutCubic(clamp(u / 0.46, 0, 1));
+      fade = clamp(u / 0.1, 0, 1);
+      rot = spinOn(ch) ? lt * spinRad(ch, s) * 0.6 : 0;
+      // white bloom spreading from the eyeball, then a soft vignette on the white screen
+      const kb = clamp((u - 0.2) / 0.3, 0, 1);
+      const ex0 = lerp(0.4 * W, 0.5 * W, kx);
+      if (kb > 0) {
+        const R = easeOutCubic(kb) * Math.hypot(W, H) * 0.78;
+        const g = ctx.createRadialGradient(ex0, cy0, R * 0.25, ex0, cy0, R);
+        g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+        v.addColorStop(0, 'rgba(120,120,120,0)'); v.addColorStop(1, 'rgba(120,120,120,0.34)');
+        ctx.save(); ctx.globalAlpha = kb; ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); ctx.restore();
+      }
+      if (u < bStart) { x = ex0; y = cy0; D = D0 * (0.9 + 0.1 * kx); }
+      else { const k = easeInOutCubic((u - bStart) / (1 - bStart)); x = lerp(W / 2, tgt.x, k); y = lerp(cy0, tgt.y, k); D = lerp(D0, tgt.d, k); }
+    } else if (rise) {
       const k0 = clamp(u / 0.8, 0, 1), e0 = easeOutCubic(k0);
       rot = spinOn(ch) ? lt * spinRad(ch, s) * 0.6 : 0;
       if (u < bStart) { x = W / 2; y = lerp(H + D0 / 2, cy0, e0); D = D0; }
@@ -2405,10 +2459,12 @@ const Engine = (() => {
       else { const k = easeInOutCubic((u - bStart) / (1 - bStart)); x = lerp(W / 2, tgt.x, k); y = lerp(cy0, tgt.y, k); D = lerp(D0, tgt.d, k); }
     }
     const eye = ch.eye, ar = eye.height / eye.width;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(x, y);
+    drawGlow(ctx, D, glowCol(ch, s), s.glow);
+    ctx.rotate(rot);
     ctx.drawImage(eye, -D / 2, (-D * ar) / 2, D, D * ar);
     ctx.restore();
-    if (s.entranceText && !rise) {
+    if (s.entranceText && !rise && !bloom) {
       const ta = clamp((u - 0.4) / 0.14, 0, 1) * (1 - clamp((u - bStart) / 0.1, 0, 1));
       if (ta > 0) {
         ctx.save(); ctx.globalAlpha = ta;
@@ -2428,7 +2484,15 @@ const Engine = (() => {
     if (slot.idx === 0 && tl.entranceEnd > tl.entranceStart)
       slot.entryAngle = entranceEndAngle(ch, W, s, tl.entranceEnd - tl.entranceStart);
     const lt = Math.max(0, t - slot.start);
-    drawFaceScene(ctx, W, H, ch, slotState(lt, slot, ch, s, W, H, t), s);
+    const st = slotState(lt, slot, ch, s, W, H, t);
+    if (s.whip && slot.idx === 0 && tl.entranceEnd > tl.entranceStart && lt < 0.12) {
+      const w = 1 - lt / 0.12, n = 6;           // brief zoom-streak, only on the first cut
+      for (let k = 0; k < n; k++) {
+        ctx.globalAlpha = 1 / (k + 1);
+        drawFaceScene(ctx, W, H, ch, Object.assign({}, st, { z: st.z * (1 + w * 0.2 * (k / (n - 1))) }), s);
+      }
+      ctx.globalAlpha = 1;
+    } else drawFaceScene(ctx, W, H, ch, st, s);
     if (s.cut === 'flash') {
       const a = 0.5 * Math.exp(-lt / 0.05);
       if (a > 0.01) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
@@ -2579,7 +2643,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   let uid = 1;
 
   const ASPECTS = {
-    '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080], '16:9': [1920, 1080],
+    '9:16': [1080, 1920], '4:5': [1080, 1350], '1:1': [1080, 1080], '4:3': [1440, 1080], '16:9': [1920, 1080],
   };
   const out = { aspect: '9:16', scale: 1, fps: 30, quality: 'high' };
   const QUALITY = { standard: 8e6, high: 14e6, max: 24e6 };
@@ -2598,6 +2662,22 @@ if (typeof module !== 'undefined') module.exports = Engine;
   const toast = (m, ms = 3200) => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); };
   const loadBmp = f => createImageBitmap(f);
 
+  // dominant (saturation-weighted) colour of an eyeball picture, used for its glow
+  function avgColor(bmp) {
+    const c = document.createElement('canvas'); c.width = c.height = 24;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(bmp, 0, 0, 24, 24);
+    const d = x.getImageData(0, 0, 24, 24).data;
+    let r = 0, g = 0, b = 0, w = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) + 8;
+      r += d[i] * sat; g += d[i + 1] * sat; b += d[i + 2] * sat; w += sat;
+    }
+    if (!w) return '#ff3b1a';
+    const h = v => Math.round(v / w).toString(16).padStart(2, '0');
+    return '#' + h(r) + h(g) + h(b);
+  }
   // Look for transparent eye holes first, then for blank white eyes.
   function detectEyes(bmp) {
     const w = 160, h = Math.max(8, Math.round((w * bmp.height) / bmp.width));
@@ -2732,6 +2812,28 @@ if (typeof module !== 'undefined') module.exports = Engine;
     e: [{ x: 0.36, y: 0.5, d: 0.12, aw: 0.22, ah: 0.09, tilt: 6 }, { x: 0.64, y: 0.5, d: 0.12, aw: 0.22, ah: 0.09, tilt: -6 }],
     two: true, eyeOnTop: true, clip: true, reach: 1, spin: 1, dir: 'auto', spinOn: true, float: false, fseed: Math.random() * 6,
     auto: false, placed: false, opened: false });
+  $('#shareEye').onclick = () => {
+    const src = data.chars.find(c => c.eye);
+    if (!src) { toast('Upload an eyeball for one character first'); return; }
+    data.chars.forEach(c => { if (c !== src) { c.eye = src.eye; c.eyeURL = src.eyeURL; c.glowColor = src.glowColor; } });
+    renderChars(); toast('Same eyeball is now used for every character');
+  };
+  $('#bulkFaces').onchange = async e => {
+    const files = [...e.target.files]; if (!files.length) return;
+    const src = data.chars.find(c => c.eye);
+    let found = 0;
+    for (const f of files) {
+      try {
+        const c = newChar(); c.name = f.name.replace(/\.[^.]+$/, '').slice(0, 24) || c.name;
+        c.face = await loadBmp(f); c.faceURL = URL.createObjectURL(f);
+        if (src) { c.eye = src.eye; c.eyeURL = src.eyeURL; c.glowColor = src.glowColor; c.e.forEach((q, i) => { q.d = src.e[Math.min(i, 1)].d; }); }
+        if (applyDetected(c, detectEyes(c.face))) found++;
+        c.opened = true; data.chars.push(c);
+      } catch (_) {}
+    }
+    e.target.value = ''; renderChars();
+    toast(`${files.length} faces added · eyes auto-found on ${found}. Open “Adjust eye area” on each to check${src ? '' : ' (and upload an eyeball first)'}`, 6000);
+  };
   $('#addChar').onclick = () => {
     data.chars.push(newChar());
     renderChars();
@@ -2761,7 +2863,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     const f = e.target.files[0];
     try {
       const bmp = await loadBmp(f);
-      if (a === 'eye') { c.eye = bmp; c.eyeURL = URL.createObjectURL(f); }
+      if (a === 'eye') { c.eye = bmp; c.eyeURL = URL.createObjectURL(f); c.glowColor = avgColor(bmp); }
       else {
         c.face = bmp; c.faceURL = URL.createObjectURL(f);
         const ok = applyDetected(c, detectEyes(bmp));
@@ -2800,8 +2902,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
   $('#audioClear').onclick = () => { data.audio = null; $('#audioName').textContent = 'No music (optional)'; $('#audioClear').style.display = 'none'; $('#audioIn').value = ''; };
 
   /* ---------- settings bindings ---------- */
+  const BINDS = [];
   function bind(id, key, type, target = S, after) {
     const el = $('#' + id); if (!el) return;
+    BINDS.push([id, key, type, target]);
     const read = () => { if (type === 'bool') return el.checked; if (type === 'num') { const v = parseFloat(el.value); return isNaN(v) ? target[key] : v; } return el.value; };
     if (type === 'bool') el.checked = target[key]; else el.value = target[key];
     const upd = () => { target[key] = read(); const o = $('#' + id + 'V'); if (o) o.textContent = el.value; after && after(); updateSummary(); };
@@ -2813,6 +2917,12 @@ if (typeof module !== 'undefined') module.exports = Engine;
   bind('entrance', 'entrance', 'bool');
   bind('entranceDur', 'entranceDur', 'num');
   bind('entranceText', 'entranceText', 'str');
+  bind('glow', 'glow', 'num');
+  bind('glowAuto', 'glowAuto', 'bool');
+  bind('glowColor', 'glowColor', 'str');
+  bind('zoomDir', 'zoomDir', 'str');
+  bind('drift', 'drift', 'num');
+  bind('whip', 'whip', 'bool');
   bind('entryStyle', 'entryStyle', 'str');
   bind('introTitle', 'introTitle', 'str');
   bind('watermark', 'watermark', 'str');
@@ -2839,6 +2949,22 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function updateRes() { const [w, h] = outSize(); $('#resInfo').textContent = `${w} × ${h}`; }
   updateRes();
 
+  const PRESETS = {
+    sharingan: { entryStyle: 'bloom', entrance: true, entranceDur: 2.1, slotDur: 0.48, pacing: 'steady', cut: 'hard', pan: 0.08, panDir: 'alt', zoom: 0.08, zoomDir: 'in', drift: 0.03, shake: 0.003, spin: 260, glow: 0.7, glowAuto: true, whip: false, endHold: 0.5 },
+    roll: { entryStyle: 'roll', entrance: true, entranceDur: 2.0, slotDur: 0.47, pacing: 'burst', cut: 'hard', pan: 0.10, panDir: 'ltr', zoom: 0.04, zoomDir: 'in', drift: 0, shake: 0.003, spin: 240, glow: 0, whip: false },
+    slide: { entryStyle: 'rise', entrance: true, entranceDur: 2.6, slotDur: 0.55, pacing: 'steady', cut: 'hard', pan: 0.10, panDir: 'ltr', zoom: 0.03, zoomDir: 'in', drift: 0, shake: 0.002, spin: 240, glow: 0, whip: false },
+  };
+  function syncInputs() {
+    BINDS.forEach(([id, key, type, target]) => {
+      const el = $('#' + id); if (!el) return;
+      if (type === 'bool') el.checked = !!target[key]; else el.value = target[key];
+      const o = $('#' + id + 'V'); if (o) o.textContent = el.value;
+    });
+  }
+  $$('[data-preset]').forEach(b => b.onclick = () => {
+    Object.assign(S, PRESETS[b.dataset.preset]); syncInputs(); updateSummary();
+    toast('Style preset applied — you can still tweak every setting');
+  });
   $('#play').onclick = () => setPlaying(!playing);
   $('#seek').addEventListener('input', e => { playT = parseFloat(e.target.value); if (playing) startAudio(playT); drawPreview(); });
 
